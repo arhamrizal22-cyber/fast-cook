@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masak Apa Hari Ini? | Bantuan AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Sembunyikan input file asli */
+        #image-upload-input {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-lg max-w-2xl w-full transform transition-all duration-500">
+        <!-- Header Aplikasi -->
+        <div class="text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">🍳 Masak Apa Hari Ini?</h1>
+            <p class="text-gray-500 mt-2">Kekurangan ide? Cukup foto bahan-bahanmu atau ketik manual!</p>
+        </div>
+
+        <!-- Fitur Upload Gambar -->
+        <div class="mt-8">
+            <label id="image-upload-label" for="image-upload-input" class="w-full cursor-pointer bg-gray-200 text-gray-700 font-semibold py-3 px-4 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 transition-all duration-300 flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-camera-fill" viewBox="0 0 16 16">
+                    <path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"/>
+                    <path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4H2zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1m9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/>
+                </svg>
+                <span id="upload-btn-text">Unggah Foto Bahan</span>
+            </label>
+            <input type="file" id="image-upload-input" accept="image/*">
+            <p class="text-xs text-center text-gray-500 mt-2">Atau</p>
+        </div>
+
+        <!-- Form Input Bahan -->
+        <div class="mt-2">
+            <label for="ingredients" class="block text-sm font-medium text-gray-700 mb-2">Masukkan bahan-bahan secara manual (pisahkan dengan koma):</label>
+            <textarea id="ingredients" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-shadow" placeholder="Contoh: nasi sisa, telur, bawang merah, kecap manis, garam"></textarea>
+        </div>
+
+        <!-- Form Input Link Produk -->
+        <div class="mt-4">
+            <label for="product-link" class="block text-sm font-medium text-gray-700 mb-2">Masukkan link produk (opsional):</label>
+            <input type="url" id="product-link" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-shadow" placeholder="Contoh: https://www.tokopedia.com/example/produk-ayam">
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="mt-6">
+            <button id="get-recipe-btn" class="w-full bg-green-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all duration-300 transform hover:scale-105">
+                Cari Resep Sekarang!
+            </button>
+        </div>
+
+        <!-- Area Hasil Resep (Awalnya tersembunyi) -->
+        <div id="result-container" class="mt-10 border-t pt-6 hidden">
+            <!-- Indikator Loading -->
+            <div id="loading-indicator" class="text-center hidden">
+                <svg class="animate-spin h-8 w-8 text-green-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p id="loading-text" class="mt-2 text-gray-600">AI sedang meracik resep spesial untukmu...</p>
+            </div>
+            
+            <!-- Konten Hasil -->
+            <div id="recipe-content">
+                <img id="recipe-image" src="" alt="Gambar Makanan" class="w-full h-64 object-cover rounded-lg shadow-md mb-6" onerror="this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/4a5568?text=Gambar+Tidak+Tersedia';">
+                
+                <h2 class="text-2xl font-bold text-gray-800" id="recipe-name"></h2>
+                
+                <p class="text-gray-600 mt-2 mb-6" id="recipe-description"></p>
+
+                <h3 class="text-xl font-bold text-gray-800 border-b pb-2 mb-4">Cara Membuat:</h3>
+                <ol id="recipe-steps" class="list-decimal list-inside space-y-3 text-gray-700">
+                    <!-- Langkah-langkah akan dimasukkan di sini oleh JavaScript -->
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const getRecipeBtn = document.getElementById('get-recipe-btn');
+        const ingredientsInput = document.getElementById('ingredients');
+        const resultContainer = document.getElementById('result-container');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const loadingText = document.getElementById('loading-text');
+        const recipeContent = document.getElementById('recipe-content');
+        const imageUploadInput = document.getElementById('image-upload-input');
+        const uploadBtnText = document.getElementById('upload-btn-text');
+        const productLinkInput = document.getElementById('product-link');
+
+        // --- API Key sudah dimasukkan ---
+        const apiKey = "AIzaSyCbTB6ZAw858fzkkFZ6zTSBTl0B-_eFWBM";
+        // -----------------------------------------
+
+        // Event listener untuk input file
+        imageUploadInput.addEventListener('change', handleImageUpload);
+
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Tampilkan status loading di tombol upload
+            uploadBtnText.textContent = 'Menganalisis Gambar...';
+            getRecipeBtn.disabled = true;
+
+            // Konversi gambar ke base64
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = async () => {
+                const base64Image = reader.result.split(',')[1];
+                const mimeType = file.type;
+                await identifyIngredientsFromImage(base64Image, mimeType);
+                uploadBtnText.textContent = 'Unggah Foto Bahan';
+                getRecipeBtn.disabled = false;
+            };
+            reader.onerror = (error) => {
+                console.error("Error reading file:", error);
+                alert("Gagal membaca file gambar.");
+                uploadBtnText.textContent = 'Unggah Foto Bahan';
+                getRecipeBtn.disabled = false;
+            };
+        }
+
+        async function identifyIngredientsFromImage(base64Image, mimeType) {
+            if (apiKey === "MASUKKAN_API_KEY_ANDA_DI_SINI") { // Pengecekan ini tidak akan relevan lagi, tapi kita biarkan
+                alert("Error: API Key belum dimasukkan.");
+                return;
+            }
+
+            const prompt = "Analisis gambar ini dan sebutkan semua bahan makanan yang terlihat. Berikan jawaban hanya dalam bentuk daftar yang dipisahkan koma. Contoh: tomat, bawang, cabai, telur.";
+            
+            const payload = {
+                contents: [{
+                    parts: [
+                        { text: prompt },
+                        { inline_data: { mime_type: mimeType, data: base64Image } }
+                    ]
+                }],
+            };
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const result = await response.json();
+                const identifiedIngredients = result.candidates[0].content.parts[0].text;
+                ingredientsInput.value = identifiedIngredients; // Isi textarea dengan hasil deteksi
+            } catch (error) {
+                console.error("Error identifying ingredients:", error);
+                alert("Maaf, terjadi kesalahan saat menganalisis gambar. Silakan coba lagi atau masukkan bahan secara manual.");
+            }
+        }
+
+        getRecipeBtn.addEventListener('click', async () => {
+            const ingredients = ingredientsInput.value.trim();
+            if (!ingredients) {
+                alert('Mohon masukkan bahan-bahan terlebih dahulu.');
+                return;
+            }
+            
+            resultContainer.classList.remove('hidden');
+            loadingIndicator.classList.remove('hidden');
+            loadingText.textContent = 'AI sedang meracik resep spesial untukmu...';
+            recipeContent.classList.add('hidden');
+            getRecipeBtn.disabled = true;
+            getRecipeBtn.textContent = 'Sedang Mencari...';
+
+            try {
+                // Nanti kita bisa tambahkan logika untuk link produk di sini
+                const productLink = productLinkInput.value.trim();
+                let prompt = `Anda adalah seorang koki ahli. Berdasarkan bahan: "${ingredients}", berikan satu resep masakan.`;
+
+                if (productLink) {
+                    prompt += ` Pertimbangkan juga informasi dari link produk ini jika relevan: ${productLink}.`;
+                }
+                
+                prompt += ` Berikan jawaban HANYA dalam format JSON: {"nama_resep": "...", "deskripsi_singkat": "...", "langkah_langkah": ["...", "..."]}`;
+
+                const payload = { contents: [{ parts: [{ text: prompt }] }] };
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const result = await response.json();
+                const jsonString = result.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '').trim();
+                const recipeData = JSON.parse(jsonString);
+                await displayRecipe(recipeData);
+
+            } catch (error) {
+                console.error("Error fetching recipe:", error);
+                alert("Maaf, terjadi kesalahan saat mengambil resep.");
+            } finally {
+                loadingIndicator.classList.add('hidden');
+                getRecipeBtn.disabled = false;
+                getRecipeBtn.textContent = 'Cari Resep Sekarang!';
+            }
+        });
+
+        async function displayRecipe(data) {
+            recipeContent.classList.remove('hidden');
+            document.getElementById('recipe-name').textContent = data.nama_resep;
+            document.getElementById('recipe-description').textContent = data.deskripsi_singkat;
+            
+            const stepsList = document.getElementById('recipe-steps');
+            stepsList.innerHTML = '';
+            data.langkah_langkah.forEach(step => {
+                const li = document.createElement('li');
+                li.textContent = step;
+                stepsList.appendChild(li);
+            });
+            
+            try {
+                const imagePrompt = `Berikan satu URL gambar makanan yang realistis dari situs stok foto gratis untuk masakan "${data.nama_resep}". Berikan HANYA URLnya saja.`;
+                const imagePayload = { contents: [{ parts: [{ text: imagePrompt }] }] };
+                const imageResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(imagePayload)
+                });
+                
+                const imageResult = await imageResponse.json();
+                const imageUrl = imageResult.candidates[0].content.parts[0].text.trim();
+                document.getElementById('recipe-image').src = imageUrl;
+            } catch (imageError) {
+                console.error("Error fetching image:", imageError);
+                document.getElementById('recipe-image').src = `https://placehold.co/600x400/e2e8f0/4a5568?text=${encodeURIComponent(data.nama_resep)}`;
+            }
+        }
+    </script>
+</body>
+</html>
